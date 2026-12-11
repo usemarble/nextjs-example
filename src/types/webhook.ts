@@ -1,16 +1,27 @@
 export type MarbleWebhookType =
   | "post.published"
+  | "post.unpublished"
   | "post.updated"
   | "post.deleted"
-  | "tag.created"
-  | "tag.updated"
-  | "tag.deleted"
   | "category.created"
   | "category.updated"
   | "category.deleted"
-  | "media.deleted";
+  | "tag.created"
+  | "tag.updated"
+  | "tag.deleted"
+  | "media.uploaded"
+  | "media.updated"
+  | "media.deleted"
+  | "author.created"
+  | "author.updated"
+  | "author.deleted";
 
-export type MarbleResourceType = "post" | "tag" | "category" | "media";
+export type MarbleResourceType =
+  | "post"
+  | "category"
+  | "tag"
+  | "media"
+  | "author";
 
 export type MarbleWebhookPayload = {
   id: string;
@@ -20,16 +31,16 @@ export type MarbleWebhookPayload = {
   resource: {
     type: MarbleResourceType;
     id: string;
-  };
+  } | null;
   actor: {
     type: string;
-    id: string;
-  };
+    id: string | null;
+  } | null;
   data: MarbleWebhookData;
 };
 
 export type MarbleWebhookData = {
-  id: string;
+  id?: string;
   slug?: string;
   title?: string;
   description?: string;
@@ -46,23 +57,27 @@ export type MarbleWebhookData = {
 
 const MARBLE_WEBHOOK_TYPES = [
   "post.published",
+  "post.unpublished",
   "post.updated",
   "post.deleted",
-  "tag.created",
-  "tag.updated",
-  "tag.deleted",
   "category.created",
   "category.updated",
   "category.deleted",
+  "tag.created",
+  "tag.updated",
+  "tag.deleted",
+  "media.uploaded",
+  "media.updated",
   "media.deleted",
+  "author.created",
+  "author.updated",
+  "author.deleted",
 ] as const satisfies MarbleWebhookType[];
 
-const MARBLE_RESOURCE_TYPES = [
-  "post",
-  "tag",
-  "category",
-  "media",
-] as const satisfies MarbleResourceType[];
+/** Gets the resource type from the event name, e.g. "post.published" -> "post". */
+export function getResourceType(type: MarbleWebhookType): MarbleResourceType {
+  return type.split(".")[0] as MarbleResourceType;
+}
 
 export function isMarbleWebhookPayload(
   value: unknown,
@@ -76,8 +91,6 @@ export function isMarbleWebhookPayload(
     type?: unknown;
     createdAt?: unknown;
     workspaceId?: unknown;
-    resource?: { type?: unknown; id?: unknown };
-    actor?: { type?: unknown; id?: unknown };
     data?: unknown;
   };
 
@@ -87,17 +100,6 @@ export function isMarbleWebhookPayload(
     MARBLE_WEBHOOK_TYPES.includes(payload.type as MarbleWebhookType) &&
     typeof payload.createdAt === "string" &&
     typeof payload.workspaceId === "string" &&
-    !!payload.resource &&
-    typeof payload.resource === "object" &&
-    typeof payload.resource.type === "string" &&
-    MARBLE_RESOURCE_TYPES.includes(
-      payload.resource.type as MarbleResourceType,
-    ) &&
-    typeof payload.resource.id === "string" &&
-    !!payload.actor &&
-    typeof payload.actor === "object" &&
-    typeof payload.actor.type === "string" &&
-    typeof payload.actor.id === "string" &&
     !!payload.data &&
     typeof payload.data === "object"
   );

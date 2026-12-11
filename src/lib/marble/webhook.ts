@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
-import type { MarbleWebhookPayload } from "@/types/webhook";
+import { getResourceType, type MarbleWebhookPayload } from "@/types/webhook";
 
 export function verifySignature(
   secret: string,
@@ -26,7 +26,7 @@ export function verifySignature(
 
 export async function handleWebhookEvent(payload: MarbleWebhookPayload) {
   const data = payload.data;
-  const resourceType = payload.resource.type;
+  const resourceType = getResourceType(payload.type);
 
   if (resourceType === "post") {
     revalidatePath("/");
@@ -59,6 +59,14 @@ export async function handleWebhookEvent(payload: MarbleWebhookPayload) {
     revalidateTag("posts", "max");
 
     return buildResult(true, "Category event handled");
+  }
+
+  if (resourceType === "author") {
+    revalidatePath("/");
+    revalidatePath("/post/[slug]", "page");
+    revalidateTag("posts", "max");
+
+    return buildResult(true, "Author event handled");
   }
 
   if (resourceType === "media") {
